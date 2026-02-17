@@ -1,3 +1,16 @@
+# Root .gitignore
+backend/node_modules/
+backend/.env
+backend/serviceAccountKey.json
+backend/npm-debug.log
+
+v4career_new-main/.dart_tool/
+v4career_new-main/.flutter-plugins
+v4career_new-main/.flutter-plugins-dependencies
+v4career_new-main/.pub-cache/
+v4career_new-main/.pub/
+v4career_new-main/build/
+
 # Miscellaneous
 *.class
 *.log
@@ -17,11 +30,6 @@ migrate_working_dir/
 *.ipr
 *.iws
 .idea/
-
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
-#.vscode/
 
 # Flutter/Dart/Pub related
 **/doc/api/
@@ -43,3 +51,5 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+.env
