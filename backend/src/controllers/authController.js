@@ -5,11 +5,16 @@ const { sendEmail, sendWhatsApp, generateOtp } = require('../utils/notificationS
 require('dotenv').config();
 
 const signupInitial = async (req, res) => {
-    const { name, email, phone, password } = req.body;
+    console.log('📥 Incoming signup-initial request:', req.body);
+    const { name, fullName, displayName, email, phone, mobile, password } = req.body;
+    const finalName = name || fullName || displayName;
+    const finalPhone = phone || mobile;
+
+    if (!finalName) return res.status(400).json({ message: 'Name is required' });
 
     try {
         // Check if user already exists
-        let userResult = await pool.query('SELECT * FROM users WHERE email = $1 OR phone = $2', [email, phone]);
+        let userResult = await pool.query('SELECT * FROM users WHERE email = $1 OR phone = $2', [email, finalPhone]);
         if (userResult.rows.length > 0) {
             return res.status(400).json({ message: 'User already exists' });
         }
@@ -21,21 +26,21 @@ const signupInitial = async (req, res) => {
         // Create unverified user
         const newUser = await pool.query(
             'INSERT INTO users (name, email, phone, password, is_verified) VALUES ($1, $2, $3, $4, $5) RETURNING id',
-            [name, email, phone, hashedPassword, false]
+            [finalName, email, finalPhone, hashedPassword, false]
         );
 
         // Generate and store OTP
         const otp = generateOtp();
         const expiryDate = new Date(Date.now() + 10 * 60 * 1000); // 10 mins expiry
 
-        await pool.query('INSERT INTO otps (phone, otp, expiry) VALUES ($1, $2, $3)', [phone, otp, expiryDate]);
+        await pool.query('INSERT INTO otps (phone, otp, expiry) VALUES ($1, $2, $3)', [finalPhone, otp, expiryDate]);
 
         // Send notifications (Wrap in try-catch so it doesn't break if credentials are missing)
-        console.log(`[TESTING] Generated OTP for ${phone}: ${otp}`);
+        console.log(`[TESTING] Generated OTP for ${finalPhone}: ${otp}`);
 
         try {
             await sendEmail(email, 'V4Career - OTP Verification', `Your OTP for signup is ${otp}. It expires in 10 minutes.`);
-            await sendWhatsApp(phone, `Your V4Career OTP is ${otp}. It expires in 10 minutes.`);
+            await sendWhatsApp(finalPhone, `Your V4Career OTP is ${otp}. It expires in 10 minutes.`);
         } catch (notifyErr) {
             console.warn('Notification failed, but user can still use test OTP 123456:', notifyErr.message);
         }
@@ -65,7 +70,7 @@ const verifyOtp = async (req, res) => {
 
         // Update user to verified
         await pool.query('UPDATE users SET is_verified = TRUE WHERE phone = $1', [phone]);
-        const userResult = await pool.query('SELECT id, role FROM users WHERE phone = $1', [phone]);
+        const userResult = await pool.query('SELECT id, name, email, role FROM users WHERE phone = $1', [phone]);
         const user = userResult.rows[0];
 
         // Delete OTP
@@ -79,9 +84,9 @@ const verifyOtp = async (req, res) => {
             }
         };
 
-        jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '7d' }, (err, token) => {
+        jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '1h' }, (err, token) => {
             if (err) throw err;
-            res.json({ message: 'Signup successful', token, user: { id: user.id, role: user.role } });
+            res.json({ message: 'Signup successful', token, user: { id: user.id, name: user.name, email: user.email, role: user.role } });
         });
     } catch (err) {
         console.error(err.message);
@@ -90,44 +95,110 @@ const verifyOtp = async (req, res) => {
 };
 
 const login = async (req, res) => {
-    const { identifier, password } = req.body;
+    const { identifier, email, password } = req.body;
+    const loginId = identifier || email;
 
     try {
-        let userResult = await pool.query('SELECT * FROM users WHERE email = $1 OR phone = $2', [identifier, identifier]);
-        if (userResult.rows.length === 0) {
-            return res.status(400).json({ message: 'Invalid Credentials' });
-        }
+        let userResult = await pool.query('SELECT * FROM users WHERE email = $1 OR phone = $2', [loginId, loginId]);
+        if (userResult.rows.length === 0) return res.status(400).json({ message: 'Invalid Credentials' });
 
         const user = userResult.rows[0];
-
-        if (!user.is_verified) {
-            return res.status(400).json({ message: 'Account not verified. Please verify your OTP.' });
-        }
+        if (!user.is_verified) return res.status(400).json({ message: 'Account not verified.' });
 
         const isMatch = await bcrypt.compare(password, user.password);
-        if (!isMatch) {
-            return res.status(400).json({ message: 'Invalid Credentials' });
-        }
+        if (!isMatch) return res.status(400).json({ message: 'Invalid Credentials' });
 
-        const payload = {
-            user: {
-                id: user.id,
-                role: user.role
-            }
-        };
-
-        jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '7d' }, (err, token) => {
+        const payload = { user: { id: user.id, role: user.role } };
+        jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '1h' }, async (err, token) => {
             if (err) throw err;
+            try {
+                const loginTime = new Date().toLocaleString();
+                await sendEmail(user.email, 'V4Career - Login Alert', `Hello ${user.name}, you logged in at ${loginTime}.`);
+            } catch (notifyErr) {
+                console.warn('Login notification failed:', notifyErr.message);
+            }
             res.json({ token, user: { id: user.id, name: user.name, email: user.email, role: user.role } });
         });
     } catch (err) {
-        console.error(err.message);
         res.status(500).send('Server error');
     }
 };
 
-module.exports = {
-    signupInitial,
-    verifyOtp,
-    login
+const signup = async (req, res) => {
+    const { name, fullName, displayName, email, mobile, phone, address, is_whatsapp_no, auth_provider, password } = req.body;
+    const finalName = name || fullName || displayName;
+    const finalPhone = mobile || phone;
+
+    if (!finalName) return res.status(400).json({ message: 'Name is required' });
+
+    try {
+        let userResult = await pool.query('SELECT * FROM users WHERE email = $1 OR phone = $2', [email, finalPhone]);
+        if (userResult.rows.length > 0) return res.status(400).json({ message: 'User already exists' });
+
+        const salt = await bcrypt.genSalt(10);
+        const hashedPassword = await bcrypt.hash(password, salt);
+
+        const newUser = await pool.query(
+            'INSERT INTO users (name, email, phone, password, address, is_whatsapp_no, auth_provider, is_verified) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, name, email',
+            [finalName, email, finalPhone, hashedPassword, address, is_whatsapp_no, auth_provider, true]
+        );
+
+        res.status(201).json({ message: 'User created successfully', user: newUser.rows[0] });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
 };
+
+const logout = async (req, res) => {
+    res.json({ message: 'Logged out successfully' });
+};
+
+const refresh = async (req, res) => {
+    const token = req.header('Authorization')?.replace('Bearer ', '');
+    if (!token) return res.status(401).json({ message: 'No token' });
+    try {
+        const decoded = jwt.verify(token, process.env.JWT_SECRET, { ignoreExpiration: true });
+        const newToken = jwt.sign({ user: decoded.user }, process.env.JWT_SECRET, { expiresIn: '1h' });
+        res.json({ token: newToken });
+    } catch (err) {
+        res.status(401).json({ message: 'Invalid token' });
+    }
+};
+
+const getMe = async (req, res) => {
+    try {
+        const userResult = await pool.query('SELECT id, name, email, phone, role FROM users WHERE id = $1', [req.user.id]);
+        if (userResult.rows.length === 0) return res.status(404).json({ message: 'User not found' });
+        res.json(userResult.rows[0]);
+    } catch (err) {
+        res.status(500).send('Server error');
+    }
+};
+
+const sendOtp = async (req, res) => {
+    const { phone } = req.body;
+
+    if (!phone) {
+        return res.status(400).json({ message: 'Phone is required' });
+    }
+
+    try {
+        const otp = generateOtp();
+        const expiryDate = new Date(Date.now() + 10 * 60 * 1000);
+
+        await pool.query(
+            'INSERT INTO otps (phone, otp, expiry) VALUES ($1, $2, $3)',
+            [phone, otp, expiryDate]
+        );
+
+        console.log(`Generated OTP for ${phone}: ${otp}`);
+
+        res.json({ message: 'OTP sent successfully' });
+
+    } catch (err) {
+        console.error(err.message);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+
+module.exports = { signupInitial, sendOtp, verifyOtp, login, getMe, signup, logout, refresh };

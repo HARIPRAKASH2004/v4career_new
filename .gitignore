@@ -1,8 +1,11 @@
 # Root .gitignore
+node_modules/
 backend/node_modules/
 backend/.env
 backend/serviceAccountKey.json
 backend/npm-debug.log
+package-lock.json
+.agent/
 
 v4career_new-main/.dart_tool/
 v4career_new-main/.flutter-plugins

@@ -1,8 +1,11 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:flutter/foundation.dart';
 
 class ApiService {
-  static const String baseUrl = 'http://127.0.0.1:5000/api'; // Use your IP for physical devices
+  static const String baseUrl = kIsWeb 
+      ? 'http://localhost:5000/api' 
+      : 'http://10.0.2.2:5000/api'; // Use 10.0.2.2 for Android emulator, or your IP for physical devices
 
   static Future<Map<String, dynamic>> signupInitial(String name, String email, String phone, String password) async {
     final response = await http.post(
@@ -32,10 +35,10 @@ class ApiService {
 
   static Future<Map<String, dynamic>> submitEnquiry(String token, Map<String, dynamic> data) async {
     final response = await http.post(
-      Uri.parse('$baseUrl/student/enquiry'),
+      Uri.parse('$baseUrl/student/create'), // Updated to match standardized REST path
       headers: {
         'Content-Type': 'application/json',
-        'x-auth-token': token,
+        'Authorization': 'Bearer $token', // Standardized Authorization header
       },
       body: jsonEncode(data),
     );

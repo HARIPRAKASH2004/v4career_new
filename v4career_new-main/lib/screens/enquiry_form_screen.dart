@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/api_service.dart';
 import 'course_enrollment_screen.dart';
+import '../widgets/logo_triangles.dart';
 
 
 class EnquiryFormScreen extends StatefulWidget {
@@ -22,6 +23,8 @@ class _EnquiryFormScreenState extends State<EnquiryFormScreen> {
   String? _selectedQualification;
   String? _selectedCourse;
   String? _selectedGender;
+  String _userName = "Student";
+  bool _isLoadingUser = true;
 
   final List<String> _qualifications = ["Graduate", "Post Graduate", "Diploma", "Other"];
   final List<String> _courses = ["Full Stack Development", "Data Science", "Cyber Security", "UI/UX Design"];
@@ -29,10 +32,34 @@ class _EnquiryFormScreenState extends State<EnquiryFormScreen> {
   final Color _primaryBlue = const Color(0xFF2C5E7A);
   final Color _accentOrange = const Color(0xFFF18C33);
 
+  @override
+  void initState() {
+    super.initState();
+    _fetchUserInfo();
+  }
+
+  Future<void> _fetchUserInfo() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('token');
+      if (token != null) {
+        final profile = await ApiService.getProfile(token);
+        if (profile['name'] != null) {
+          setState(() {
+            _userName = profile['name'];
+            _isLoadingUser = false;
+          });
+        }
+      }
+    } catch (e) {
+      setState(() => _isLoadingUser = false);
+    }
+  }
+
   Future<void> _submitEnquiry() async {
     if (_formKey.currentState!.validate()) {
       final data = {
-        "fullName": "Student Profile Name", // Should ideally come from profile/user state
+        "fullName": _userName,
         "dob": "1995-01-01", 
         "gender": _selectedGender,
         "highestQualification": _selectedQualification,
@@ -89,6 +116,8 @@ class _EnquiryFormScreenState extends State<EnquiryFormScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              const Center(child: V4Logo(height: 120)),
+              const SizedBox(height: 20),
               _buildSectionTitle("Personal Details"),
               const SizedBox(height: 10),
               _buildDropdown("Gender", ["Male", "Female", "Other"], (val) => setState(() => _selectedGender = val)),

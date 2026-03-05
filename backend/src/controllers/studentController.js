@@ -41,7 +41,7 @@ Our team will contact you soon.
         }
 
         res.json({
-            message: 'Enquiry details stored successfully and shared via Email/WhatsApp',
+            message: 'Enquiry details stored successfully',
             enquiryId
         });
     } catch (err) {
@@ -50,6 +50,65 @@ Our team will contact you soon.
     }
 };
 
+const getAllEnquiries = async (req, res) => {
+    try {
+        const result = await pool.query('SELECT e.*, u.name, u.email FROM enquiries e JOIN users u ON e.user_id = u.id ORDER BY e.created_at DESC');
+        res.json(result.rows);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+};
+
+const getEnquiryById = async (req, res) => {
+    try {
+        const result = await pool.query('SELECT e.*, u.name, u.email FROM enquiries e JOIN users u ON e.user_id = u.id WHERE e.id = $1', [req.params.id]);
+        if (result.rows.length === 0) return res.status(404).json({ message: 'Enquiry not found' });
+        res.json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+};
+
+const deleteEnquiryById = async (req, res) => {
+    try {
+        const result = await pool.query('DELETE FROM enquiries WHERE id = $1 RETURNING *', [req.params.id]);
+        if (result.rows.length === 0) return res.status(404).json({ message: 'Enquiry not found' });
+        res.json({ message: 'Enquiry deleted successfully' });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+};
+
+const updateEnquiryById = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { name, email, mobile, course } = req.body;
+
+        const updated = await pool.query(
+            `UPDATE enquiries 
+             SET name=$1, email=$2, mobile=$3, course=$4 
+             WHERE id=$5 RETURNING *`,
+            [name, email, mobile, course, id]
+        );
+
+        if (updated.rows.length === 0) {
+            return res.status(404).json({ message: 'Enquiry not found' });
+        }
+
+        res.json({
+            message: 'Enquiry updated successfully',
+            data: updated.rows[0]
+        });
+
+    } catch (error) {
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+
 module.exports = {
-    submitEnquiry
+    submitEnquiry,
+    getAllEnquiries,
+    getEnquiryById,
+    deleteEnquiryById,
+    updateEnquiryById
 };

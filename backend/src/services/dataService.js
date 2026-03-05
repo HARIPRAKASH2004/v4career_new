@@ -1,7 +1,7 @@
 const { pool } = require('../models/db');
 
 // Whitelist of allowed tables to prevent SQL injection
-const ALLOWED_TABLES = ['users', 'otps', 'enquiries'];
+const ALLOWED_TABLES = ['users', 'otps', 'enquiries', 'clients', 'schedules'];
 
 const validateTable = (tableName) => {
     if (!ALLOWED_TABLES.includes(tableName)) {

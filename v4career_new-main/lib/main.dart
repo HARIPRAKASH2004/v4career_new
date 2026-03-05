@@ -1,13 +1,19 @@
 import 'package:flutter/material.dart';
 import 'screens/login_screen.dart';
+import 'screens/home_screen.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-void main() {
-  runApp(const V4CareerApp());
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final prefs = await SharedPreferences.getInstance();
+  final token = prefs.getString('token');
+  runApp(V4CareerApp(initialToken: token));
 }
 
 class V4CareerApp extends StatelessWidget {
-  const V4CareerApp({super.key});
+  final String? initialToken;
+  const V4CareerApp({super.key, this.initialToken});
 
   @override
   Widget build(BuildContext context) {
@@ -19,7 +25,7 @@ class V4CareerApp extends StatelessWidget {
         textTheme: GoogleFonts.poppinsTextTheme(),
         scaffoldBackgroundColor: Colors.white,
       ),
-      home: const LoginScreen(),
+      home: initialToken != null ? const HomeScreen() : const LoginScreen(),
     );
   }
 }

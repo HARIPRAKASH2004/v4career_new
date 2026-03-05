@@ -1,16 +1,28 @@
-# v4career_app
+# V4Career Monolithic Project
 
-A new Flutter project.
+This project uses a monolithic Node.js backend with Express and PostgreSQL.
 
-## Getting Started
+## 🏗️ Architecture
+- **Backend (Port 5000)**: Single entry point for all API requests.
+- **Frontend (Flutter)**: Mobile and Web client.
 
-This project is a starting point for a Flutter application.
+## 🚀 How to Run
 
-A few resources to get you started if this is your first Flutter project:
+### 1. Backend Setup
+Go to the backend directory and install dependencies:
+```bash
+cd backend
+npm install
+npm run dev
+```
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+### 2. Configuration
+Ensure your `.env` file in the `backend/` directory is correctly configured with your PostgreSQL credentials.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+### 3. Flutter App
+```bash
+cd v4career_new-main
+flutter run
+```
+
+The API will be listening on **`http://localhost:5000`**.

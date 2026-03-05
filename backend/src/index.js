@@ -6,6 +6,10 @@ require('dotenv').config();
 const authRoutes = require('./routes/authRoutes');
 const studentRoutes = require('./routes/studentRoutes');
 const dataRoutes = require('./routes/dataRoutes');
+const notificationRoutes = require('./routes/notificationRoutes');
+const clientRoutes = require('./routes/clientRoutes');
+const scheduleRoutes = require('./routes/scheduleRoutes');
+const userManagementRoutes = require('./routes/userManagementRoutes');
 const { initDb } = require('./models/db');
 
 const app = express();
@@ -19,6 +23,10 @@ app.use(morgan('dev'));
 app.use('/api/auth', authRoutes);
 app.use('/api/student', studentRoutes);
 app.use('/api/data', dataRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/clients', clientRoutes);
+app.use('/api/schedules', scheduleRoutes);
+app.use('/api/users', userManagementRoutes);
 
 // Database initialization
 initDb().then(() => {
@@ -30,3 +38,5 @@ initDb().then(() => {
   console.error('Failed to initialize database:', err);
   process.exit(1);
 });
+
+app.use(cors());

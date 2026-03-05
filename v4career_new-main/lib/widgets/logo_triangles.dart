@@ -1,39 +1,64 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+
+class V4Logo extends StatelessWidget {
+  final double height;
+  final CrossAxisAlignment crossAxisAlignment;
+  const V4Logo({super.key, this.height = 100, this.crossAxisAlignment = CrossAxisAlignment.start});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: crossAxisAlignment,
+      children: [
+        Image.asset(
+          'assets/logo.png',
+          height: height,
+          fit: BoxFit.contain,
+          errorBuilder: (context, error, stackTrace) {
+            return Icon(Icons.error_outline, size: height * 0.5, color: Colors.red);
+          },
+        ),
+      ],
+    );
+  }
+}
 
 class LogoTriangles extends StatelessWidget {
   final double size;
-  const LogoTriangles({super.key, this.size = 18});
+  const LogoTriangles({super.key, this.size = 80});
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 80,
-      height: 40,
+      width: size,
+      height: size,
       child: Stack(
         children: [
+          // Orange Triangle (Top Right)
           Positioned(
-            left: 10,
-            top: 5,
-            child: Transform.rotate(
-              angle: 0.5,
-              child: Triangle(color: const Color(0xFF42B7E2), size: size),
+            top: size * 0.05,
+            right: size * 0.05,
+            child: CustomPaint(
+              size: Size(size * 0.3, size * 0.3),
+              painter: TrianglePainter(const Color(0xFFF17326)),
             ),
           ),
+          // Blue Triangle (Left)
           Positioned(
-            left: 30,
-            top: 0,
-            child: Transform.rotate(
-              angle: -0.2,
-              child: Triangle(color: const Color(0xFFE57E25), size: size),
+            top: size * 0.3,
+            left: size * 0.05,
+            child: CustomPaint(
+              size: Size(size * 0.3, size * 0.3),
+              painter: TrianglePainter(const Color(0xFF42B7E2)),
             ),
           ),
+          // Green Triangle (Bottom Right)
           Positioned(
-            left: 45,
-            top: 15,
-            child: Transform.rotate(
-              angle: 0.3,
-              child: Triangle(color: const Color(0xFF86BC25), size: size),
+            bottom: size * 0.05,
+            right: size * 0.15,
+            child: CustomPaint(
+              size: Size(size * 0.3, size * 0.3),
+              painter: TrianglePainter(const Color(0xFF7CC544)),
             ),
           ),
         ],
@@ -42,28 +67,14 @@ class LogoTriangles extends StatelessWidget {
   }
 }
 
-class Triangle extends StatelessWidget {
-  final Color color;
-  final double size;
-  const Triangle({super.key, required this.color, required this.size});
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(
-      size: Size(size, size),
-      painter: TrianglePainter(color: color),
-    );
-  }
-}
-
 class TrianglePainter extends CustomPainter {
   final Color color;
-  TrianglePainter({required this.color});
+  TrianglePainter(this.color);
 
   @override
   void paint(Canvas canvas, Size size) {
-    var paint = Paint()..color = color;
-    var path = Path();
+    final paint = Paint()..color = color;
+    final path = Path();
     path.moveTo(size.width / 2, 0);
     path.lineTo(size.width, size.height);
     path.lineTo(0, size.height);
@@ -72,50 +83,5 @@ class TrianglePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(CustomPainter oldDelegate) => false;
-}
-
-class V4Logo extends StatelessWidget {
-  const V4Logo({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    const Color logoBrown = Color(0xFFB1704B);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const LogoTriangles(),
-                const SizedBox(height: 5),
-                Text(
-                  "v4career",
-                  style: GoogleFonts.outfit(
-                    color: logoBrown,
-                    fontSize: 42,
-                    fontWeight: FontWeight.w300,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-        Padding(
-          padding: const EdgeInsets.only(left: 65),
-          child: Text(
-            "Go-to person",
-            style: GoogleFonts.outfit(
-              color: logoBrown,
-              fontSize: 16,
-              letterSpacing: 0.5,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
